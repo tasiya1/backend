@@ -1,5 +1,6 @@
 import { Controller, Get, Post, Body, Param, Put, Delete } from '@nestjs/common';
-import { EventsService, Event } from './events.service';
+import { EventsService } from './events.service';
+import { Event, Prisma } from '@prisma/client';
 
 @Controller('events')
 export class EventsController {
@@ -10,15 +11,21 @@ export class EventsController {
     return this.eventsService.findAll();
   }
 
-  @Get(':id')
-  getOne(@Param('id') id: string) {
-    return this.eventsService.findOne(+id);
-  }
+@Get(':id')
+async findOne(@Param('id') id: string) {
+  return await this.eventsService.findOne(Number(id));
+}
 
-  @Post()
-  create(@Body() event: Omit<Event, 'id'>) {
-    return this.eventsService.create(event);
-  }
+@Get(':id/recommendations')
+async recommendations(@Param('id') id: string) {
+  return await this.eventsService.findSimilar(Number(id));
+}
+
+@Post()
+async create(@Body() data: Prisma.EventCreateInput) {
+  console.log('💬 body from frontend:', data);
+  return await this.eventsService.create(data);
+}
 
   @Put(':id')
   update(@Param('id') id: string, @Body() event: Partial<Omit<Event, 'id'>>) {

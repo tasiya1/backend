@@ -1,69 +1,51 @@
 import { Injectable } from '@nestjs/common';
-
-export interface Event {
-  id: number;
-  title: string;
-  description: string;
-  date: string;
-  location: string;
-  category: string;
-}
+import { PrismaService } from '../prisma/prisma.service';
+import { Prisma, Event } from '@prisma/client';
 
 @Injectable()
 export class EventsService {
-private events: Event[] = [
-  {
-    id: 1,
-    title: 'Rock Concert',
-    description: 'A fun evening with live music and friends.',
-    date: '2026-04-01T19:00:00Z',
-    location: 'Lviv Opera House',
-    category: 'Music',
-  },
-  {
-    id: 2,
-    title: 'Art Workshop',
-    description: 'Learn to paint with local artists.',
-    date: '2026-04-05T14:00:00Z',
-    location: 'Lviv Art Center',
-    category: 'Art',
-  },
-  {
-    id: 3,
-    title: 'Tech Meetup',
-    description: 'Discuss the latest in web development.',
-    date: '2026-04-10T18:30:00Z',
-    location: 'Lviv IT Hub',
-    category: 'Tech',
-  },
-];
-private nextId = 4; // щоб create працював
+  constructor(private prisma: PrismaService) {}
 
-  findAll() {
-    return this.events;
+  async findAll(): Promise<Event[]> {
+    return await this.prisma.event.findMany();
   }
 
-  findOne(id: number) {
-    return this.events.find(e => e.id === id);
+  async findOne(id: number): Promise<Event | null> {
+    return await this.prisma.event.findUnique({
+      where: { id },
+    });
   }
 
-  create(event: Omit<Event, 'id'>) {
-    const newEvent = { ...event, id: this.nextId++ };
-    this.events.push(newEvent);
-    return newEvent;
+async create(data: Prisma.EventCreateInput): Promise<Event> {
+  console.log('🔹 create called with:', data);
+  const event = await this.prisma.event.create({ data });
+  console.log('🔹 event created:', event);
+  return event;
+}
+
+  async update(id: number, data: Prisma.EventUpdateInput): Promise<Event> {
+    return await this.prisma.event.update({
+      where: { id },
+      data,
+    });
   }
 
-  update(id: number, event: Partial<Omit<Event, 'id'>>) {
-    const index = this.events.findIndex(e => e.id === id);
-    if (index === -1) return null;
-    this.events[index] = { ...this.events[index], ...event };
-    return this.events[index];
+  async delete(id: number): Promise<Event> {
+    return await this.prisma.event.delete({
+      where: { id },
+    });
   }
 
-  delete(id: number) {
-    const index = this.events.findIndex(e => e.id === id);
-    if (index === -1) return null;
-    const deleted = this.events.splice(index, 1);
-    return deleted[0];
-  }
+  async findSimilar(id: number): Promise<Event[]> {
+  const current = await this.prisma.event.findUnique({ where: { id } });
+  if (!current) return [];
+
+  return await this.prisma.event.findMany({
+    where: {
+      category: current.category,
+      NOT: { id: id },
+    },
+    take: 3,
+  });
+}
 }
